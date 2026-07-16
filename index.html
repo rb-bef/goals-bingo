@@ -1,0 +1,849 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#e9e2d3" />
+<title>Goals Bingo</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%23ff5ba0'/%3E%3Cpath d='M28 52 L44 68 L74 32' fill='none' stroke='white' stroke-width='11' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%23ff5ba0'/%3E%3Cpath d='M28 52 L44 68 L74 32' fill='none' stroke='white' stroke-width='11' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-title" content="Goals Bingo" />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&family=Hanken+Grotesk:wght@400;500;600;700;800&family=Permanent+Marker&display=swap" rel="stylesheet">
+<style>
+/* ============================================================
+   Goals Bingo — a sticky-note board for three people
+   Palette + type derived from the original Post-it photo:
+   a warm desk surface, hand-scrawled goals, marker celebration.
+   ============================================================ */
+:root{
+  --paper:#ece5d6;        /* desk / table surface */
+  --paper-2:#e3dbc8;
+  --ink:#2a2620;          /* warm near-black */
+  --ink-soft:#6c6456;
+  --ink-faint:#9a917f;
+  --line:#d3cab4;
+  --card:#fbf8f1;         /* light panel */
+  --card-edge:#e7dfcd;
+  --shadow:rgba(60,50,30,.22);
+  --shadow-soft:rgba(60,50,30,.12);
+
+  /* signature sticky colors, straight from the photo */
+  --pink:#ff5ba0;
+  --lime:#b9dd3c;
+  --sky:#5ec5e8;
+  --lav:#c3aeea;
+  --peach:#f6a583;
+  --rose:#f7b9cc;
+  --butter:#f6df6a;
+
+  --p1:#ff5ba0;  /* player 1 signature */
+  --p2:#9ecb1f;  /* player 2 signature */
+  --p3:#37b6df;  /* player 3 signature */
+
+  --ok:#5ea832;
+  --font-ui:"Hanken Grotesk",system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+  --font-hand:"Caveat",var(--font-ui);
+  --font-marker:"Permanent Marker","Caveat",cursive;
+  --radius:14px;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --paper:#191b1f; --paper-2:#141519;
+    --ink:#f2ecdd; --ink-soft:#b3ab97; --ink-faint:#7d7666;
+    --line:#2e3138; --card:#22252b; --card-edge:#33373f;
+    --shadow:rgba(0,0,0,.5); --shadow-soft:rgba(0,0,0,.35);
+  }
+}
+:root[data-theme="light"]{
+  --paper:#ece5d6; --paper-2:#e3dbc8; --ink:#2a2620; --ink-soft:#6c6456;
+  --ink-faint:#9a917f; --line:#d3cab4; --card:#fbf8f1; --card-edge:#e7dfcd;
+  --shadow:rgba(60,50,30,.22); --shadow-soft:rgba(60,50,30,.12);
+}
+:root[data-theme="dark"]{
+  --paper:#191b1f; --paper-2:#141519; --ink:#f2ecdd; --ink-soft:#b3ab97;
+  --ink-faint:#7d7666; --line:#2e3138; --card:#22252b; --card-edge:#33373f;
+  --shadow:rgba(0,0,0,.5); --shadow-soft:rgba(0,0,0,.35);
+}
+
+*{box-sizing:border-box}
+html,body{margin:0}
+html{overflow-x:hidden}
+body{
+  font-family:var(--font-ui);
+  color:var(--ink);
+  background:
+    radial-gradient(120% 90% at 15% -10%, rgba(255,255,255,.10), transparent 60%),
+    radial-gradient(120% 120% at 110% 10%, rgba(0,0,0,.05), transparent 55%),
+    linear-gradient(160deg,var(--paper),var(--paper-2));
+  background-attachment:fixed;
+  min-height:100dvh;
+  -webkit-font-smoothing:antialiased;
+  text-rendering:optimizeLegibility;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+.wrap{max-width:760px;margin:0 auto;padding:18px 16px 60px}
+button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit}
+:focus-visible{outline:3px solid var(--sky);outline-offset:2px;border-radius:6px}
+
+/* ---------- top bar ---------- */
+.topbar{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.brand{display:flex;flex-direction:column;line-height:1}
+.brand .kicker{font-family:var(--font-hand);font-weight:700;font-size:1.05rem;color:var(--ink-soft);
+  transform:rotate(-2deg);transform-origin:left;letter-spacing:.2px}
+.brand h1{font-weight:800;font-size:clamp(1.5rem,6vw,2.15rem);margin:.05em 0 0;letter-spacing:-.02em;
+  text-wrap:balance}
+.brand h1 b{color:var(--pink);font-weight:800}
+.spacer{flex:1}
+.iconbtn{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;
+  background:var(--card);border:1px solid var(--card-edge);box-shadow:0 2px 0 var(--shadow-soft);
+  font-size:1.1rem;transition:transform .12s ease}
+.iconbtn:active{transform:translateY(2px)}
+
+/* ---------- identity banner ---------- */
+.mebar{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--card-edge);
+  border-radius:var(--radius);padding:9px 12px;margin-bottom:14px;box-shadow:0 3px 0 var(--shadow-soft)}
+.mebar .dot{width:14px;height:14px;border-radius:50%;flex:none;box-shadow:0 0 0 3px rgba(255,255,255,.5) inset}
+.mebar .txt{font-size:.9rem;color:var(--ink-soft)}
+.mebar .txt b{color:var(--ink);font-weight:700}
+.mebar .switch{margin-left:auto;font-size:.82rem;font-weight:700;color:var(--ink-soft);
+  background:var(--paper);border:1px solid var(--card-edge);padding:6px 11px;border-radius:999px}
+
+/* ---------- standings ---------- */
+.standings{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-bottom:16px}
+.pcard{position:relative;background:var(--card);border:1px solid var(--card-edge);border-radius:var(--radius);
+  padding:11px 10px 12px;text-align:left;box-shadow:0 3px 0 var(--shadow-soft);overflow:hidden;
+  transition:transform .12s ease,box-shadow .12s ease}
+.pcard:active{transform:translateY(2px)}
+.pcard[data-active="1"]{box-shadow:0 0 0 2px var(--pcol),0 3px 0 var(--shadow-soft)}
+.pcard .rail{position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--pcol)}
+.pcard .nm{font-weight:800;font-size:.98rem;display:flex;align-items:center;gap:6px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-left:4px}
+.pcard .nm .you{font-size:.6rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;
+  color:#fff;background:var(--pcol);padding:2px 5px;border-radius:5px;flex:none}
+.pcard .big{font-family:var(--font-marker);font-size:1.9rem;line-height:.9;margin:6px 0 2px 4px;
+  color:var(--pcol);font-variant-numeric:tabular-nums}
+.pcard .big small{font-family:var(--font-ui);font-size:.6rem;font-weight:700;color:var(--ink-faint);
+  letter-spacing:.05em;text-transform:uppercase;margin-left:2px}
+.pcard .meta{font-size:.72rem;color:var(--ink-soft);padding-left:4px}
+.pbar{height:6px;border-radius:99px;background:var(--paper);margin:8px 4px 0;overflow:hidden}
+.pbar>i{display:block;height:100%;border-radius:99px;background:var(--pcol);transition:width .5s cubic-bezier(.2,.8,.2,1)}
+
+/* ---------- board ---------- */
+.boardhead{display:flex;align-items:baseline;gap:10px;margin:2px 2px 12px}
+.boardhead h2{font-size:1.02rem;font-weight:800;margin:0}
+.boardhead .who{font-family:var(--font-hand);font-size:1.35rem;font-weight:700;color:var(--pcol,--ink)}
+.boardhead .hint{margin-left:auto;font-size:.76rem;color:var(--ink-faint)}
+.readonly-note{font-size:.78rem;color:var(--ink-soft);background:var(--card);border:1px dashed var(--card-edge);
+  border-radius:10px;padding:7px 11px;margin:-4px 2px 12px;display:none}
+body[data-readonly="1"] .readonly-note{display:block}
+
+.board{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(7px,2.2vw,12px)}
+.cell{position:relative;aspect-ratio:1/1;border-radius:5px;padding:8px 7px 7px;
+  display:flex;flex-direction:column;justify-content:flex-start;
+  color:#3a3327;font-weight:600;
+  box-shadow:2px 4px 9px var(--shadow),0 1px 0 rgba(255,255,255,.4) inset;
+  background:var(--sc,#f4eecb);
+  transition:transform .16s cubic-bezier(.2,.9,.3,1.4),box-shadow .16s ease,filter .2s ease;
+  cursor:pointer;user-select:none;overflow:hidden;
+  transform:rotate(var(--rot,0deg));
+}
+/* faint paper grain */
+.cell::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:.5;mix-blend-mode:multiply;
+  background:radial-gradient(rgba(0,0,0,.05) .5px,transparent .6px);background-size:5px 5px}
+/* tape strip */
+.cell::before{content:"";position:absolute;top:-7px;left:50%;transform:translateX(-50%) rotate(var(--tape,-3deg));
+  width:38%;height:15px;background:linear-gradient(120deg,rgba(255,255,255,.55),rgba(255,255,255,.15));
+  border:1px solid rgba(255,255,255,.35);border-radius:2px;box-shadow:0 1px 2px rgba(0,0,0,.08);opacity:.8}
+.cell .txt{font-size:clamp(.5rem,2.15vw,.74rem);line-height:1.12;position:relative;z-index:1;
+  overflow:hidden;display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;
+  letter-spacing:-.01em;overflow-wrap:anywhere;word-break:break-word;hyphens:auto}
+.cell .info{position:absolute;bottom:4px;right:5px;z-index:3;width:17px;height:17px;border-radius:50%;
+  display:grid;place-items:center;font-size:.62rem;font-weight:800;color:#4a4230;
+  background:rgba(255,255,255,.55);border:1px solid rgba(0,0,0,.08)}
+.cell .stamp{position:absolute;inset:0;z-index:2;display:grid;place-items:center;pointer-events:none;
+  opacity:0;transform:scale(.4) rotate(-18deg);transition:transform .28s cubic-bezier(.2,1.6,.4,1),opacity .2s}
+.cell .stamp svg{width:46%;height:46%;filter:drop-shadow(0 1px 1px rgba(0,0,0,.25))}
+
+.cell.on{filter:saturate(1.15) brightness(1.02)}
+.cell.on .txt{color:rgba(30,26,18,.82)}
+.cell.on .stamp{opacity:1;transform:scale(1) rotate(-11deg)}
+.cell:not(.on){filter:saturate(.5) brightness(1.06);}
+.cell:not(.on) .txt{color:rgba(58,51,39,.72)}
+body:not([data-readonly="1"]) .cell:hover{transform:rotate(var(--rot,0deg)) translateY(-3px) scale(1.02);
+  box-shadow:3px 8px 16px var(--shadow)}
+.cell:active{transform:rotate(var(--rot,0deg)) scale(.97)}
+.cell.win{animation:winpulse 1.1s ease infinite}
+@keyframes winpulse{0%,100%{box-shadow:2px 4px 9px var(--shadow),0 0 0 0 var(--pcol)}
+  50%{box-shadow:2px 4px 14px var(--shadow),0 0 0 3px var(--pcol)}}
+
+/* ---------- setup / modal / picker (shared) ---------- */
+.scrim{position:fixed;inset:0;z-index:50;background:rgba(20,16,8,.55);backdrop-filter:blur(4px);
+  display:none;align-items:center;justify-content:center;padding:18px}
+.scrim.show{display:flex}
+.sheet{width:100%;max-width:440px;background:var(--card);border:1px solid var(--card-edge);
+  border-radius:20px;padding:22px 20px;box-shadow:0 24px 60px rgba(0,0,0,.4);
+  animation:pop .3s cubic-bezier(.2,1.3,.4,1)}
+@keyframes pop{from{opacity:0;transform:translateY(14px) scale(.96)}to{opacity:1;transform:none}}
+.sheet h3{margin:0 0 3px;font-size:1.3rem;font-weight:800}
+.sheet .sub{margin:0 0 16px;color:var(--ink-soft);font-size:.9rem;line-height:1.4}
+.field{margin-bottom:10px}
+.field label{display:block;font-size:.74rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;
+  color:var(--ink-soft);margin-bottom:4px}
+.field input{width:100%;font-family:inherit;font-size:1rem;font-weight:600;color:var(--ink);
+  background:var(--paper);border:1.5px solid var(--card-edge);border-radius:11px;padding:11px 13px}
+.field input:focus{border-color:var(--sky);outline:none}
+.btn{display:block;width:100%;text-align:center;font-weight:800;font-size:1rem;color:#fff;
+  background:var(--ink);border-radius:12px;padding:13px;margin-top:8px;box-shadow:0 4px 0 var(--shadow-soft);
+  transition:transform .1s ease}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--shadow-soft)}
+.btn.accent{background:linear-gradient(135deg,var(--pink),#ff8ec0)}
+.btn.ghost{background:var(--paper);color:var(--ink);box-shadow:0 3px 0 var(--shadow-soft)}
+.pickgrid{display:flex;flex-direction:column;gap:9px;margin-top:6px}
+.pickrow{display:flex;align-items:center;gap:12px;width:100%;text-align:left;
+  background:var(--paper);border:1.5px solid var(--card-edge);border-radius:13px;padding:13px 15px;
+  font-weight:800;font-size:1.08rem;transition:transform .1s ease,border-color .15s}
+.pickrow:active{transform:scale(.98)}
+.pickrow .pd{width:20px;height:20px;border-radius:50%;flex:none;box-shadow:0 0 0 4px rgba(0,0,0,.05)}
+.pickrow .arr{margin-left:auto;color:var(--ink-faint);font-size:1.1rem}
+
+/* cell detail modal */
+.dmodal .goaltag{font-family:var(--font-hand);font-size:1.6rem;font-weight:700;line-height:1.05;
+  color:var(--ink);margin-bottom:2px}
+.dmodal .goalnum{font-size:.72rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-faint)}
+.whostrip{margin-top:16px;display:flex;flex-direction:column;gap:8px}
+.whorow{display:flex;align-items:center;gap:11px;padding:9px 12px;border-radius:11px;background:var(--paper)}
+.whorow .pd{width:16px;height:16px;border-radius:50%;flex:none}
+.whorow .nm{font-weight:700}
+.whorow .st{margin-left:auto;font-weight:800;font-size:.85rem}
+.whorow .st.done{color:var(--ok)}
+.whorow .st.not{color:var(--ink-faint)}
+
+.sync{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:40;
+  font-size:.76rem;font-weight:700;color:var(--ink-soft);background:var(--card);
+  border:1px solid var(--card-edge);border-radius:999px;padding:6px 13px;box-shadow:0 4px 14px var(--shadow-soft);
+  opacity:0;transition:opacity .3s;pointer-events:none;display:flex;align-items:center;gap:7px}
+.sync.show{opacity:1}
+.sync .led{width:8px;height:8px;border-radius:50%;background:var(--ok)}
+.sync.err .led{background:#e0663c}
+.sync.err{color:#c0552e}
+
+.foot{margin-top:26px;text-align:center;font-size:.76rem;color:var(--ink-faint);line-height:1.6}
+.foot a{color:var(--ink-soft)}
+
+/* ---------- celebration ---------- */
+#cfx{position:fixed;inset:0;z-index:60;pointer-events:none;display:none}
+#cfx.show{display:block}
+.celebrate{position:fixed;inset:0;z-index:61;display:none;align-items:center;justify-content:center;
+  flex-direction:column;text-align:center;pointer-events:none;padding:20px}
+.celebrate.show{display:flex;pointer-events:auto}
+.celebrate .flash{position:absolute;inset:0;background:radial-gradient(circle at 50% 45%,rgba(255,255,255,.0),transparent 70%);}
+.cel-word{font-family:var(--font-marker);font-size:clamp(3.4rem,20vw,8.5rem);line-height:.86;
+  color:#fff;text-shadow:0 6px 0 rgba(0,0,0,.18),0 0 40px rgba(255,120,190,.6);
+  transform:rotate(-4deg);animation:wobble 2.6s ease-in-out infinite}
+.cel-word span{display:inline-block;animation:jump .6s cubic-bezier(.2,1.6,.4,1) both}
+.cel-sub{margin-top:10px;font-family:var(--font-hand);font-weight:700;font-size:clamp(1.4rem,6vw,2.4rem);
+  color:#fff;text-shadow:0 3px 12px rgba(0,0,0,.4);transform:rotate(-2deg);
+  animation:pop .5s .25s both}
+.cel-tap{margin-top:22px;font-size:.85rem;font-weight:700;color:rgba(255,255,255,.9);
+  background:rgba(0,0,0,.25);padding:8px 16px;border-radius:999px;animation:pop .4s .8s both}
+@keyframes wobble{0%,100%{transform:rotate(-4deg) scale(1)}50%{transform:rotate(3deg) scale(1.04)}}
+@keyframes jump{from{opacity:0;transform:translateY(40px) rotate(-15deg) scale(.4)}to{opacity:1;transform:none}}
+
+@media (prefers-reduced-motion:reduce){
+  *{animation-duration:.001ms !important;animation-iteration-count:1 !important;transition-duration:.05s !important}
+  .cell{transform:none !important}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <div class="brand">
+      <span class="kicker">A year of getting into schools, together</span>
+      <h1>Goals <b>Bingo</b></h1>
+    </div>
+    <span class="spacer"></span>
+    <button class="iconbtn" id="themeBtn" title="Toggle light / dark" aria-label="Toggle theme">◐</button>
+    <button class="iconbtn" id="menuBtn" title="Settings" aria-label="Settings">⚙</button>
+  </div>
+
+  <div class="mebar" id="mebar" hidden>
+    <span class="dot" id="meDot"></span>
+    <span class="txt">You're playing as <b id="meName">—</b></span>
+    <button class="switch" id="switchMe">Not you?</button>
+  </div>
+
+  <div class="standings" id="standings"></div>
+
+  <div class="boardhead">
+    <h2>Board</h2>
+    <span class="who" id="boardWho"></span>
+    <span class="hint" id="boardHint"></span>
+  </div>
+  <div class="readonly-note">👀 You're viewing someone else's board — tap a square for details, but only <b id="roName">they</b> can check it off. Switch to <b>your</b> card in the standings above to mark your own.</div>
+
+  <div class="board" id="board" aria-live="polite"></div>
+
+  <div class="foot">
+    Tap your own squares to complete a goal · complete any row, column, or diagonal for a <b>BINGO</b><br>
+    <span id="footStamp">Shared live with your crew</span>
+  </div>
+</div>
+
+<div class="sync" id="sync"><span class="led"></span><span id="syncTxt">Synced</span></div>
+
+<!-- setup / pick / detail sheets -->
+<div class="scrim" id="scrim">
+  <div class="sheet" id="sheet"></div>
+</div>
+
+<!-- celebration -->
+<canvas id="cfx"></canvas>
+<div class="celebrate" id="celebrate">
+  <div class="flash"></div>
+  <div class="cel-word" id="celWord">BINGO!</div>
+  <div class="cel-sub" id="celSub"></div>
+  <div class="cel-tap">tap to keep going →</div>
+</div>
+
+<script>
+/* ============================================================
+   CONFIG
+   ============================================================ */
+const BLOB = "https://jsonblob.com/api/jsonBlob/019f6bde-c022-746e-8b10-9e608f29f08c";
+const POLL_MS = 5000;
+
+const GOALS = [
+  "Shadow a student at your focus school",
+  "Cabinet-wide: shadow a student together",
+  "Shadow a teacher for a day or a week",
+  "Shadow a student, teacher, principal & staff member",
+  "Shadow another Chief of Staff",
+  "Start a D.O. / COS book club",
+  "Send cabinet agendas to each other for feedback",
+  "Visit another district together (1–2× / year)",
+  "Yard duty once a month (3×)",
+  "Work from a school site once a week (3×)",
+  "Join a PLC for the year",
+  "Join 1–2 staff meetings at every school this year",
+  "Get lunch with every Cabinet member, solo (scary!)",
+  "Lunch 1:1 with an educator at a new site each week (3×)",
+  "Find a D.O. “accountabilibuddy” for daily / weekly check-ins",
+  "Handwritten note of appreciation (10×)"
+];
+// sticky base colors, echoing the photo's spread
+const STICKY = ["#c8e24a","#ff6fae","#f4b0c6","#c4b0ea",
+                "#b9dd3c","#bfe25a","#c9bbef","#c9bbef",
+                "#ff7ab0","#5ec5e8","#f4b0a0","#c8e24a",
+                "#c8e24a","#f4b0c6","#ff6fae","#ff8f6e"];
+const PLAYER_COLORS = ["var(--p1)","var(--p2)","var(--p3)"];
+const PLAYER_HEX = ["#ff5ba0","#9ecb1f","#37b6df"];
+
+// 10 winning lines on a 4x4 board
+const LINES = (()=>{
+  const L=[];
+  for(let r=0;r<4;r++) L.push([r*4,r*4+1,r*4+2,r*4+3]);   // rows
+  for(let c=0;c<4;c++) L.push([c,c+4,c+8,c+12]);           // cols
+  L.push([0,5,10,15]); L.push([3,6,9,12]);                 // diagonals
+  return L;
+})();
+
+const CEL_WORDS = ["BINGO!","BOOM!","YESSS!","LEGEND!","NAILED IT!"];
+const CEL_SUBS = [
+  "You absolute powerhouse 💥","Cabinet goals: activated 🚀","Into the schools you go! 🏫",
+  "That's how it's done ✨","Somebody get this person a medal 🏅","Unstoppable this year 🔥",
+  "The crew is going to lose it 🎉"];
+const BLACKOUT_SUBS = ["FULL BOARD. Every single goal. Absolutely unreal. 🏆👑","BLACKOUT! You did the whole thing. Iconic. 🌟"];
+
+/* ============================================================
+   STATE
+   ============================================================ */
+let state = null;          // shared doc from blob
+let me = localStorage.getItem("gb_me") || null;   // my name (this device)
+let viewing = null;        // whose board I'm looking at
+let prevLines = {};        // name -> last known line count (for others' toasts)
+let pollTimer = null;
+
+const $ = s=>document.querySelector(s);
+const el = (t,c)=>{const e=document.createElement(t); if(c)e.className=c; return e;};
+
+/* ---------- theme ---------- */
+(function initTheme(){
+  const saved = localStorage.getItem("gb_theme");
+  if(saved) document.documentElement.setAttribute("data-theme",saved);
+  $("#themeBtn").onclick = ()=>{
+    const cur = document.documentElement.getAttribute("data-theme")
+      || (matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light");
+    const next = cur==="dark"?"light":"dark";
+    document.documentElement.setAttribute("data-theme",next);
+    localStorage.setItem("gb_theme",next);
+  };
+})();
+
+/* ============================================================
+   NETWORK  (retry + 429-aware backoff)
+   ============================================================ */
+const sleep = ms => new Promise(r=>setTimeout(r,ms));
+async function getState(){
+  let err;
+  for(let a=0;a<3;a++){
+    try{
+      const r = await fetch(BLOB,{cache:"no-store"});
+      if(r.status===429){ await sleep(700*(a+1)); continue; }
+      if(!r.ok) throw new Error("GET "+r.status);
+      return await r.json();
+    }catch(e){ err=e; await sleep(400*(a+1)); }
+  }
+  throw err||new Error("GET failed");
+}
+async function putState(doc){
+  let err;
+  for(let a=0;a<4;a++){
+    try{
+      const r = await fetch(BLOB,{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify(doc)});
+      if(r.status===429){ await sleep(850*(a+1)); continue; }
+      if(!r.ok) throw new Error("PUT "+r.status);
+      return true;
+    }catch(e){ err=e; await sleep(500*(a+1)); }
+  }
+  throw err||new Error("PUT failed");
+}
+function flashSync(ok, msg){
+  const s=$("#sync"); s.classList.toggle("err",!ok);
+  $("#syncTxt").textContent = msg || (ok?"Synced":"Reconnecting…");
+  s.classList.add("show");
+  clearTimeout(flashSync._t);
+  flashSync._t=setTimeout(()=>s.classList.remove("show"), ok?1400:4200);
+}
+
+/* structural writes (setup / edit names): fetch → mutate → push, once */
+async function commitNow(mutator){
+  const fresh = await getState();
+  mutator(fresh);
+  fresh.rev = (fresh.rev||0)+1;
+  fresh.lastEditor = me || fresh.lastEditor || "";
+  fresh.lastActivity = new Date().toISOString();
+  await putState(fresh);
+  state = fresh;
+  flashSync(true,"Saved");
+  render();
+}
+
+/* cell taps: optimistic local update + coalescing write queue.
+   Rapid taps merge into one PUT; nothing is ever dropped. */
+let pending=[], flushing=false, flushTimer=null;
+function queueToggle(i,val){ pending.push({i,val}); clearTimeout(flushTimer); flushTimer=setTimeout(flush,350); }
+async function flush(){
+  if(flushing || !pending.length) return;
+  flushing=true;
+  const batch=pending; pending=[];
+  try{
+    const fresh = await getState();
+    if(!fresh.boards[me]) fresh.boards[me]=Array(16).fill(false);
+    batch.forEach(op=>{ fresh.boards[me][op.i]=op.val; });
+    fresh.rev=(fresh.rev||0)+1; fresh.lastEditor=me; fresh.lastActivity=new Date().toISOString();
+    await putState(fresh);
+    state=fresh;
+    // re-apply any taps that arrived mid-flight so the UI doesn't flicker back
+    pending.forEach(op=>{ if(!state.boards[me])state.boards[me]=Array(16).fill(false); state.boards[me][op.i]=op.val; });
+    flashSync(true,"Saved"); render();
+  }catch(e){
+    pending = batch.concat(pending);   // requeue, retry
+    flashSync(false,"Saving…");
+    flushing=false;
+    clearTimeout(flushTimer); flushTimer=setTimeout(flush,1600);
+    return;
+  }
+  flushing=false;
+  if(pending.length){ clearTimeout(flushTimer); flushTimer=setTimeout(flush,350); }
+}
+
+async function poll(){
+  try{
+    if(!flushing && !pending.length){       // don't clobber un-saved optimistic taps
+      const fresh = await getState();
+      if(!state || fresh.rev !== state.rev || JSON.stringify(fresh)!==JSON.stringify(state)){
+        const prev = state;
+        state = fresh;
+        detectOthersBingos(prev, fresh);
+        render();
+      }
+    }
+  }catch(e){ /* keep last good state; try again next tick */ }
+  pollTimer = setTimeout(poll, POLL_MS);
+}
+
+/* ============================================================
+   GAME LOGIC
+   ============================================================ */
+function boardOf(name){
+  if(!state.boards[name]) state.boards[name] = Array(16).fill(false);
+  return state.boards[name];
+}
+function completedLines(board){
+  const won=[];
+  LINES.forEach((ln,i)=>{ if(ln.every(ix=>board[ix])) won.push(i); });
+  return won;
+}
+function winningCells(board){
+  const set=new Set();
+  completedLines(board).forEach(li=>LINES[li].forEach(ix=>set.add(ix)));
+  return set;
+}
+function countDone(board){ return board.filter(Boolean).length; }
+
+function detectOthersBingos(prev, fresh){
+  if(!prev) return;
+  fresh.players.forEach(p=>{
+    if(p===me) return;
+    const before = prev.boards[p]?completedLines(prev.boards[p]).length:0;
+    const after  = fresh.boards[p]?completedLines(fresh.boards[p]).length:0;
+    if(after>before) toast(`🎉 ${p} just scored a BINGO!`, p);
+  });
+}
+
+/* ============================================================
+   RENDER
+   ============================================================ */
+function pIndex(name){ return state.players.indexOf(name); }
+function pColorVar(name){ const i=pIndex(name); return i>=0?PLAYER_COLORS[i%3]:"var(--ink)"; }
+function pHex(name){ const i=pIndex(name); return i>=0?PLAYER_HEX[i%3]:"#888"; }
+
+function render(){
+  if(!state) return;
+  if(!state.configured){ openSetup(); return; }
+  if(scrimIs("setup")) closeScrim();
+
+  // identity
+  if(!me || !state.players.includes(me)){ me=null; }
+  const mebar=$("#mebar");
+  if(me){
+    mebar.hidden=false;
+    $("#meName").textContent=me;
+    $("#meDot").style.background=pHex(me);
+    if(!viewing || !state.players.includes(viewing)) viewing=me;
+  }else{
+    mebar.hidden=true;
+    openPicker();
+    return;
+  }
+  if(!viewing) viewing=me;
+
+  document.body.dataset.readonly = (viewing===me)?"0":"1";
+  $("#roName").textContent = viewing;
+
+  renderStandings();
+  renderBoard();
+  $("#footStamp").textContent = state.lastEditor
+    ? `Last update by ${state.lastEditor} · shared live with your crew`
+    : "Shared live with your crew";
+}
+
+function renderStandings(){
+  const wrap=$("#standings"); wrap.innerHTML="";
+  state.players.forEach((p,i)=>{
+    const b=boardOf(p);
+    const lines=completedLines(b).length, done=countDone(b);
+    const card=el("button","pcard");
+    card.style.setProperty("--pcol",PLAYER_COLORS[i%3]);
+    if(p===viewing) card.dataset.active="1";
+    card.innerHTML=`
+      <span class="rail"></span>
+      <div class="nm">${esc(p)}${p===me?'<span class="you">you</span>':''}</div>
+      <div class="big">${lines}<small>bingo${lines===1?'':'s'}</small></div>
+      <div class="meta">${done}/16 goals${done===16?' · BLACKOUT 🏆':''}</div>
+      <div class="pbar"><i style="width:${(done/16*100).toFixed(0)}%"></i></div>`;
+    card.onclick=()=>{ viewing=p; render(); };
+    wrap.appendChild(card);
+  });
+}
+
+function renderBoard(){
+  const b=boardOf(viewing);
+  const wins=winningCells(b);
+  document.documentElement.style.setProperty("--pcol",pColorVar(viewing));
+  $("#boardWho").textContent = viewing===me?"— yours":`— ${viewing}`;
+  $("#boardWho").style.color=pHex(viewing);
+  const lines=completedLines(b).length;
+  $("#boardHint").textContent = lines?`${lines} bingo${lines===1?'':'s'} · ${countDone(b)}/16`:`${countDone(b)}/16 done`;
+
+  const board=$("#board"); board.innerHTML="";
+  GOALS.forEach((g,i)=>{
+    const on=b[i];
+    const c=el("div","cell"+(on?" on":"")+(wins.has(i)?" win":""));
+    c.style.setProperty("--sc",STICKY[i]);
+    c.style.setProperty("--rot",(((i*37)%7)-3)*0.6+"deg");
+    c.style.setProperty("--tape",(((i*53)%9)-4)+"deg");
+    c.style.setProperty("--pcol",pHex(viewing));
+    c.innerHTML=`<div class="txt">${esc(g)}</div>
+      <div class="stamp">${STAMP(pHex(viewing))}</div>
+      <button class="info" aria-label="Goal details">i</button>`;
+    c.querySelector(".info").onclick=(e)=>{ e.stopPropagation(); openDetail(i); };
+    c.onclick=()=>onCellTap(i);
+    board.appendChild(c);
+  });
+}
+
+function onCellTap(i){
+  if(viewing!==me){ toast(`Only ${viewing} can check that one off ✋`); return; }
+  const b=boardOf(me);
+  const before=completedLines(b).length, beforeDone=countDone(b);
+  const willBe=!b[i];
+  b[i]=willBe;                 // optimistic — instant feedback
+  state.lastEditor=me;
+  const after=completedLines(b).length, afterDone=countDone(b);
+  render();
+  if(afterDone===16 && beforeDone<16) celebrate("blackout");
+  else if(after>before) celebrate("bingo");
+  else if(willBe) tinyPop(i);
+  queueToggle(i,willBe);       // sync to the crew
+}
+
+/* ============================================================
+   SHEETS: setup / picker / detail
+   ============================================================ */
+let scrimMode=null;
+function scrimIs(m){ return scrimMode===m && $("#scrim").classList.contains("show"); }
+function openScrim(mode,html){ scrimMode=mode; $("#sheet").innerHTML=html; $("#scrim").classList.add("show"); }
+function closeScrim(){ $("#scrim").classList.remove("show"); scrimMode=null; }
+$("#scrim").addEventListener("click",e=>{ if(e.target.id==="scrim" && scrimMode==="detail") closeScrim(); });
+
+function openSetup(){
+  openScrim("setup",`
+    <h3>Set up your board</h3>
+    <p class="sub">Add the three of you. Everyone shares the same 16 goals — each person gets their own card to check off. You only do this once.</p>
+    <div class="field"><label>Player 1</label><input id="n0" placeholder="First name" autocomplete="off"></div>
+    <div class="field"><label>Player 2</label><input id="n1" placeholder="First name" autocomplete="off"></div>
+    <div class="field"><label>Player 3</label><input id="n2" placeholder="First name" autocomplete="off"></div>
+    <button class="btn accent" id="setupGo">Start the year →</button>`);
+  $("#setupGo").onclick=async()=>{
+    const names=[0,1,2].map(i=>$("#n"+i).value.trim()).filter(Boolean);
+    if(names.length<2){ $("#n0").focus(); flashSync(false,"Add at least two names"); return; }
+    if(new Set(names.map(n=>n.toLowerCase())).size!==names.length){ flashSync(false,"Names must be different"); return; }
+    const go=$("#setupGo"); go.textContent="Setting up…";
+    try{
+      await commitNow(doc=>{
+        doc.configured=true; doc.players=names;
+        doc.boards={}; names.forEach(n=>doc.boards[n]=Array(16).fill(false));
+      });
+    }catch(e){ go.textContent="Start the year →"; flashSync(false,"Couldn't save — check connection"); return; }
+    closeScrim();
+    openPicker();
+  };
+  setTimeout(()=>$("#n0")&&$("#n0").focus(),200);
+}
+
+function openPicker(){
+  const rows=state.players.map((p,i)=>`
+    <button class="pickrow" data-n="${esc(p)}">
+      <span class="pd" style="background:${PLAYER_HEX[i%3]}"></span>${esc(p)}
+      <span class="arr">→</span></button>`).join("");
+  openScrim("pick",`
+    <h3>Who are you?</h3>
+    <p class="sub">Pick your name to start checking off goals. We'll remember you on this device.</p>
+    <div class="pickgrid">${rows}</div>
+    <button class="btn ghost" id="resetup" style="margin-top:14px">Edit names</button>`);
+  $("#sheet").querySelectorAll(".pickrow").forEach(btn=>{
+    btn.onclick=()=>{ me=btn.dataset.n; localStorage.setItem("gb_me",me); viewing=me; closeScrim(); render(); };
+  });
+  $("#resetup").onclick=openEditNames;
+}
+
+function openEditNames(){
+  const p=state.players;
+  openScrim("setup",`
+    <h3>Edit names</h3>
+    <p class="sub">Fix a typo or swap someone in. Checked-off goals stay with each card position.</p>
+    ${[0,1,2].map(i=>`<div class="field"><label>Player ${i+1}</label>
+      <input id="e${i}" value="${esc(p[i]||'')}" placeholder="First name" autocomplete="off"></div>`).join("")}
+    <button class="btn accent" id="saveNames">Save names</button>
+    <button class="btn ghost" id="cancelNames" style="margin-top:8px">Cancel</button>`);
+  $("#saveNames").onclick=async()=>{
+    const names=[0,1,2].map(i=>$("#e"+i).value.trim()).filter(Boolean);
+    if(names.length<2){ flashSync(false,"Keep at least two names"); return; }
+    if(new Set(names.map(n=>n.toLowerCase())).size!==names.length){ flashSync(false,"Names must be different"); return; }
+    try{
+      await commitNow(doc=>{
+        const oldB=doc.boards||{}; const old=doc.players||[];
+        const nb={};
+        names.forEach((n,i)=>{ const prevName=old[i]; nb[n]= (prevName&&oldB[prevName])?oldB[prevName]:Array(16).fill(false); });
+        doc.players=names; doc.boards=nb;
+      });
+    }catch(e){ flashSync(false,"Couldn't save names — check connection"); return; }
+    if(me && !state.players.includes(me)){ me=null; localStorage.removeItem("gb_me"); }
+    closeScrim(); render();
+  };
+  $("#cancelNames").onclick=()=>{ closeScrim(); render(); };
+}
+
+function openDetail(i){
+  const rows=state.players.map((p,idx)=>{
+    const done=boardOf(p)[i];
+    return `<div class="whorow">
+      <span class="pd" style="background:${PLAYER_HEX[idx%3]}"></span>
+      <span class="nm">${esc(p)}${p===me?' (you)':''}</span>
+      <span class="st ${done?'done':'not'}">${done?'✓ done':'— not yet'}</span></div>`;
+  }).join("");
+  openScrim("detail",`
+    <div class="goalnum">Goal ${i+1} of 16</div>
+    <div class="goaltag">${esc(GOALS[i])}</div>
+    <div class="whostrip">${rows}</div>
+    ${viewing===me?`<button class="btn accent" id="toggleHere" style="margin-top:16px">${boardOf(me)[i]?'Un-check this goal':'✓ Mark this done'}</button>`:''}
+    <button class="btn ghost" id="closeD" style="margin-top:8px">Close</button>`);
+  const t=$("#toggleHere"); if(t) t.onclick=()=>{ closeScrim(); onCellTap(i); };
+  $("#closeD").onclick=closeScrim;
+}
+
+/* settings menu */
+$("#menuBtn").onclick=()=>{
+  openScrim("detail",`
+    <h3>Settings</h3>
+    <p class="sub">One shared board, three cards. Everything syncs automatically.</p>
+    <button class="btn ghost" id="mChange">Switch who I am</button>
+    <button class="btn ghost" id="mEdit" style="margin-top:8px">Edit names</button>
+    <button class="btn ghost" id="mClose" style="margin-top:8px">Close</button>`);
+  $("#mChange").onclick=()=>{ closeScrim(); openPicker(); };
+  $("#mEdit").onclick=()=>{ closeScrim(); openEditNames(); };
+  $("#mClose").onclick=closeScrim;
+};
+$("#switchMe").onclick=()=>openPicker();
+
+/* ============================================================
+   CELEBRATION  ✦  extravagantly fun
+   ============================================================ */
+const reduce = matchMedia("(prefers-reduced-motion:reduce)").matches;
+const cvs=$("#cfx"), ctx=cvs.getContext("2d");
+let confetti=[], rafId=null;
+function sizeCanvas(){ cvs.width=innerWidth*devicePixelRatio; cvs.height=innerHeight*devicePixelRatio;
+  cvs.style.width=innerWidth+"px"; cvs.style.height=innerHeight+"px"; ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0); }
+addEventListener("resize",sizeCanvas); sizeCanvas();
+
+const CONFETTI_COLORS=["#ff5ba0","#b9dd3c","#5ec5e8","#c3aeea","#f6a583","#f6df6a","#ffffff"];
+function spawnConfetti(n, burst){
+  for(let i=0;i<n;i++){
+    const fromBurst = burst && i<n*0.6;
+    confetti.push({
+      x: fromBurst? innerWidth/2 : Math.random()*innerWidth,
+      y: fromBurst? innerHeight*0.42 : -20-Math.random()*innerHeight*0.3,
+      r: 5+Math.random()*8,
+      c: CONFETTI_COLORS[(Math.random()*CONFETTI_COLORS.length)|0],
+      vx: fromBurst? (Math.random()-0.5)*16 : (Math.random()-0.5)*3,
+      vy: fromBurst? (Math.random()*-14-4) : (2+Math.random()*4),
+      rot: Math.random()*6.28, vr:(Math.random()-0.5)*0.4,
+      shape: Math.random()<0.35?"rect":"strip",
+      life: 0
+    });
+  }
+}
+function tick(){
+  ctx.clearRect(0,0,cvs.width,cvs.height);
+  confetti.forEach(p=>{
+    p.vy+=0.28; p.x+=p.vx; p.y+=p.vy; p.vx*=0.99; p.rot+=p.vr; p.life++;
+    ctx.save(); ctx.translate(p.x,p.y); ctx.rotate(p.rot); ctx.fillStyle=p.c;
+    if(p.shape==="rect") ctx.fillRect(-p.r/2,-p.r/2,p.r,p.r);
+    else ctx.fillRect(-p.r*0.28,-p.r*0.9,p.r*0.56,p.r*1.8);
+    ctx.restore();
+  });
+  confetti=confetti.filter(p=> p.y < innerHeight+40 && p.life<600);
+  if(confetti.length){ rafId=requestAnimationFrame(tick); }
+  else { cancelAnimationFrame(rafId); rafId=null; cvs.classList.remove("show"); ctx.clearRect(0,0,cvs.width,cvs.height); }
+}
+function runConfetti(n, burst){
+  cvs.classList.add("show");
+  spawnConfetti(n, burst);
+  if(!rafId) rafId=requestAnimationFrame(tick);
+}
+
+/* tiny pop when you complete a goal (no full bingo) */
+function tinyPop(i){
+  if(reduce) return;
+  runConfetti(26,false);
+}
+
+function fanfare(blackout){
+  if(reduce) return;
+  try{
+    const AC=window.AudioContext||window.webkitAudioContext; if(!AC) return;
+    const ac=new AC();
+    const notes = blackout? [523,659,784,1047,1319] : [523,659,784,1047];
+    notes.forEach((f,i)=>{
+      const o=ac.createOscillator(), g=ac.createGain();
+      o.type="triangle"; o.frequency.value=f;
+      const t=ac.currentTime+i*0.12;
+      g.gain.setValueAtTime(0.0001,t);
+      g.gain.exponentialRampToValueAtTime(0.22,t+0.03);
+      g.gain.exponentialRampToValueAtTime(0.0001,t+0.5);
+      o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t+0.55);
+    });
+  }catch(e){}
+}
+
+let celTimer=null;
+function celebrate(kind){
+  const blackout = kind==="blackout";
+  const word = blackout? "BLACKOUT!" : pick(CEL_WORDS);
+  const sub  = blackout? pick(BLACKOUT_SUBS) : pick(CEL_SUBS);
+  const cw=$("#celWord");
+  cw.innerHTML = word.split("").map((ch,i)=>`<span style="animation-delay:${i*0.05}s">${ch===" "?"&nbsp;":esc(ch)}</span>`).join("");
+  $("#celSub").textContent=sub;
+  const box=$("#celebrate"); box.classList.add("show");
+  document.body.style.setProperty("--celbg", pHex(me));
+  box.style.background = blackout
+    ? "radial-gradient(circle at 50% 40%, rgba(255,215,90,.5), rgba(20,16,8,.82) 70%)"
+    : `radial-gradient(circle at 50% 42%, ${hexA(pHex(me),.55)}, rgba(20,16,8,.8) 72%)`;
+
+  runConfetti(blackout?200:120,true);
+  fanfare(blackout);
+  if(!reduce){ setTimeout(()=>runConfetti(blackout?120:60,true),450); if(blackout) setTimeout(()=>runConfetti(120,true),950); }
+
+  clearTimeout(celTimer);
+  celTimer=setTimeout(closeCelebrate, blackout?7000:4200);
+  box.onclick=closeCelebrate;
+}
+function closeCelebrate(){ $("#celebrate").classList.remove("show"); }
+
+/* lightweight toast for others' updates */
+function toast(msg, who){
+  const t=el("div"); t.textContent=msg;
+  t.style.cssText=`position:fixed;left:50%;top:16px;transform:translateX(-50%) translateY(-20px);z-index:70;
+    background:var(--card);color:var(--ink);border:1px solid var(--card-edge);border-radius:999px;
+    padding:10px 18px;font-weight:800;font-size:.9rem;box-shadow:0 10px 30px var(--shadow);opacity:0;
+    transition:opacity .3s,transform .3s;max-width:90vw;text-align:center`;
+  if(who) t.style.boxShadow=`0 10px 30px var(--shadow),0 0 0 2px ${pHex(who)}`;
+  document.body.appendChild(t);
+  requestAnimationFrame(()=>{ t.style.opacity="1"; t.style.transform="translateX(-50%) translateY(0)"; });
+  if(who && !reduce) runConfetti(40,false);
+  setTimeout(()=>{ t.style.opacity="0"; t.style.transform="translateX(-50%) translateY(-20px)"; setTimeout(()=>t.remove(),350); },2800);
+}
+
+/* ============================================================
+   UTIL
+   ============================================================ */
+function esc(s){ return String(s).replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m])); }
+function pick(a){ return a[(Math.random()*a.length)|0]; }
+function hexA(hex,a){ const n=parseInt(hex.slice(1),16); return `rgba(${n>>16&255},${n>>8&255},${n&255},${a})`; }
+function STAMP(color){
+  return `<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="42" fill="none" stroke="${color}" stroke-width="7" opacity=".9"/><path d="M30 52 L45 67 L72 34" fill="none" stroke="${color}" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+}
+
+/* ============================================================
+   BOOT
+   ============================================================ */
+(async function boot(){
+  try{
+    state = await getState();
+    flashSync(true,"Synced");
+  }catch(e){
+    state = {configured:false,players:[],boards:{},rev:0,lastEditor:"",lastActivity:""};
+    flashSync(false,"Offline — check your connection");
+  }
+  render();
+  poll();
+})();
+document.addEventListener("visibilitychange",()=>{ if(!document.hidden){ clearTimeout(pollTimer); poll(); } });
+</script>
+</body>
+</html>
