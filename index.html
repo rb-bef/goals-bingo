@@ -20,7 +20,7 @@
 :root{
   --paper:#efe8d8; --paper2:#e5dcc7; --ink:#33302a; --soft:#6f6656; --faint:#a99e89;
   --card:#fdfaf3; --edge:#e8e0cd; --shadow:rgba(70,58,34,.2); --shadow-soft:rgba(70,58,34,.1);
-  --pink:#ff5ba0; --pink2:#ff8bbb; --green:#4ec24a; --blue:#2ba7d4;
+  --pink:#9b51e0; --pink2:#c9a7ff; --green:#4ec24a; --blue:#2ba7d4;  /* brand accent = Lisa's purple */
   --font-ui:"Hanken Grotesk",system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
   --font-hand:"Caveat",var(--font-ui); --font-marker:"Permanent Marker","Caveat",cursive;
 }
@@ -150,7 +150,7 @@ body:not([data-readonly="1"]) .c:hover{transform:rotate(var(--r,0deg)) translate
 #flash.show{display:block}
 .take{position:fixed;inset:0;z-index:62;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px}
 .take.on{display:flex;pointer-events:auto}
-.take .word{font-family:var(--font-marker);line-height:.85;color:#fff}
+.take .word{font-family:var(--font-marker);line-height:.85;color:#fff;max-width:94vw;text-align:center}
 .take .word span{display:inline-block;opacity:0;transform:translateY(50px) rotate(-18deg) scale(.4)}
 .take .sub{font-family:var(--font-hand);font-weight:700;color:#fff;margin-top:10px;opacity:0;text-shadow:0 3px 14px rgba(0,0,0,.4)}
 .take .tap{margin-top:22px;font-weight:800;font-size:.85rem;color:#4a2233;background:rgba(255,255,255,.92);padding:9px 18px;border-radius:999px;opacity:0;animation:subin .4s .9s forwards}
@@ -224,10 +224,33 @@ const GOALS=[
 ];
 const ROWS=["Shadowing","Build the crew","Show up in schools","Connect & appreciate"];
 const WARM=["#f6b46a","#f5e08f","#fbc457","#f3c778","#f6b46a","#fbc457","#f3c778","#f5e08f","#f5e08f","#f6b46a","#f4cf7a","#f7d64a","#f6b46a","#f5e08f","#fbc457","#f3c778"];
-const PHEX=["#ff5ba0","#4ec24a","#2ba7d4"];      // Lisa pink, Georgina green, Joy blue
+const PHEX=["#9b51e0","#4ec24a","#2ba7d4"];      // Lisa purple, Georgina green, Joy blue
 const LINES=(()=>{const L=[];for(let r=0;r<4;r++)L.push([r*4,r*4+1,r*4+2,r*4+3]);for(let c=0;c<4;c++)L.push([c,c+4,c+8,c+12]);L.push([0,5,10,15]);L.push([3,6,9,12]);return L;})();
-const CEL_WORDS=["BINGO!","BOOM!","YESSS!","NAILED IT!"];
-const CEL_SUBS=["A whole row!","That's how it's done ✨","Into the schools you go! 🏫","Somebody get a medal 🏅","Unstoppable 🔥"];
+const CPAL={
+ orchid:["#9b51e0","#ff5ba0","#f7d64a","#ffffff"],
+ gold:["#ffd23f","#ffb43a","#ffffff","#f7d64a"],
+ hot:["#ff5ba0","#ff3d8b","#ff8f6e","#ffffff"],
+ rainbow:["#ff5ba0","#f7d64a","#4ec24a","#2ba7d4","#9b51e0","#ff8f6e","#ffffff"],
+ purple:["#9b51e0","#8a5cff","#c9a7ff","#ffffff","#ffd23f"]
+};
+// each variant is a wholly distinct effect (word + queen line + palette + emoji + pizzazz)
+const CEL_VARIANTS=[
+ {w:"BINGO!",   s:"Queen {n} takes a row 👑",         pal:"orchid", e:["🎉","✨","👑"], x:"double",   g:"#9b51e0"},
+ {w:"QUEEN!",   s:"Bow to the board, your majesty 👑", pal:"gold",   e:["👑","✨","🏆"], x:"zoom",     g:"#ffc03a"},
+ {w:"SLAY!",    s:"{n} said this row is mine 👑💅",     pal:"hot",    e:["💅","👑","🔥"], x:"cannons",  g:"#ff3d8b"},
+ {w:"ICONIC!",  s:"Your majesty did that 👑",          pal:"rainbow",e:["🌈","✨","👑"], x:"streamers",g:"#4ec24a"},
+ {w:"REIGNING!",s:"Long live Queen {n} 👑",            pal:"purple", e:["👑","💜","✨"], x:"spin",     g:"#8a5cff"},
+ {w:"ROYAL!",   s:"A row fit for a queen 👑",          pal:"orchid", e:["👑","🌟","💖"], x:"hearts",   g:"#ff5ba0"},
+ {w:"LEGEND!",  s:"Crown {n} already 👑🏆",             pal:"gold",   e:["🏆","👑","⭐"], x:"cannon1",  g:"#ffc03a"},
+ {w:"MAJESTY!", s:"{n} rules this board 👑",           pal:"purple", e:["👑","✨","💫"], x:"double",   g:"#9b51e0"},
+ {w:"YASSS!",   s:"Bow down, it's Queen {n} 👑",       pal:"hot",    e:["💃","👑","✨"], x:"cannons",  g:"#ff3d8b"},
+ {w:"UNREAL!",  s:"The crown is yours, {n} 👑",        pal:"rainbow",e:["🌈","👑","🎉"], x:"zoom",     g:"#2ba7d4"}
+];
+const COMPLETE_WORDS=["DONE!","YES!","QUEEN!","NAILED IT!","YASSS!","SLAY!"];
+// draw without replacement per person, so nobody sees the same effect twice until the deck cycles
+function deckNext(key,len){let d;try{d=JSON.parse(localStorage.getItem(key)||"[]");}catch(e){d=[];}
+ if(!Array.isArray(d)||!d.length){d=[...Array(len).keys()];for(let i=d.length-1;i>0;i--){const j=(Math.random()*(i+1))|0;[d[i],d[j]]=[d[j],d[i]];}}
+ const idx=d.shift();try{localStorage.setItem(key,JSON.stringify(d));}catch(e){}return((idx%len)+len)%len;}
 
 /* ============================== STATE ============================== */
 let state=null, me=localStorage.getItem("gb_me")||null, viewing=null, pollTimer=null;
@@ -386,7 +409,7 @@ function openPicker(){
 function openEditNames(){
   const p=state.players;
   openScrim("edit",`<div class="grab"></div><h3>Edit names</h3><p class="sub">Fix a typo or swap someone in. Progress stays with each card slot.</p>
-    ${[0,1,2].map(i=>`<div class="field"><label>Player ${i+1} · ${["pink","green","blue"][i]}</label><input id="en${i}" value="${esc(p[i]||"")}" autocomplete="off"></div>`).join("")}
+    ${[0,1,2].map(i=>`<div class="field"><label>Player ${i+1} · ${["purple","green","blue"][i]}</label><input id="en${i}" value="${esc(p[i]||"")}" autocomplete="off"></div>`).join("")}
     <button class="btn accent" id="saveNames">Save</button><button class="btn ghost" id="cancelNames" style="margin-top:8px">Cancel</button>`);
   $("#saveNames").onclick=async()=>{
     const names=[0,1,2].map(i=>$("#en"+i).value.trim()).filter(Boolean);
@@ -458,10 +481,29 @@ function bigWord(word,sub,glow,dur){const t=$("#take"),w=$("#celWord"),s=$("#cel
 function closeCel(){const t=$("#take"),w=$("#celWord");t.classList.remove("on");w.style.animation="";}
 function rectCenter(elm){if(!elm)return[innerWidth/2,innerHeight*.4];const r=elm.getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2];}
 
-function tierProgress(cellEl){const[cx,cy]=rectCenter(cellEl);burst(22,cx,cy,7,90);floatText("+1",pHex(me),cx,cy);tone([660,880],.16);}
-function tierComplete(cellEl){const[cx,cy]=rectCenter(cellEl);burst(90,cx,cy,12,120);flash("rgba(255,255,255,.55)");shake();emojiBurst(["✅","🎉","⭐"],8);tone([523,659,784],.4);floatText("DONE!","#fff",cx,cy);}
-function tierBingo(){flash("rgba(255,120,190,.5)");shake();burst(150,innerWidth/2,innerHeight*.42,15,150);setTimeout(()=>rain(120),300);emojiBurst(["🎉","✨","🌟","🥳","🙌","💥"],14);bigWord(pick(CEL_WORDS),`${me} — `+pick(CEL_SUBS),`${withA(pHex(me),.6)}`,3900);tone([523,659,784,1047],.5);setTimeout(()=>tone([784,1047,1319],.5,"square"),260);}
-function tierBlackout(){flash("rgba(255,215,90,.6)");shake();burst(220,innerWidth/2,innerHeight*.42,18,180);setTimeout(()=>{rain(200);shake();},350);setTimeout(()=>burst(150,innerWidth/2,innerHeight*.4,16,160),820);emojiBurst(["🏆","👑","🎉","🌟","🔥","💥","🥳","✨"],22);bigWord("BLACKOUT!",`${me} — the entire board. Unreal. 🏆`,"rgba(255,200,70,.6)",6200);tone([523,659,784,1047,1319],.5);setTimeout(()=>tone([659,784,1047,1319,1568],.6,"square"),300);}
+/* pizzazz effects */
+function rainP(n,pal){if(reduce)return;for(let i=0;i<n;i++)bits.push({x:Math.random()*innerWidth,y:-20-Math.random()*220,vx:(Math.random()-.5)*2,vy:2+Math.random()*4,r:4+Math.random()*8,c:(pal||PAL)[(Math.random()*(pal||PAL).length)|0],rot:Math.random()*6.28,vr:(Math.random()-.5)*.4,strip:Math.random()<.4,life:0,max:260});ensureFx();}
+function cannons(pal){burst(90,8,innerHeight-8,20,175,pal);burst(90,innerWidth-8,innerHeight-8,20,175,pal);}
+function streamers(pal){if(reduce)return;for(let i=0;i<90;i++)bits.push({x:Math.random()*innerWidth,y:-30-Math.random()*260,vx:(Math.random()-.5)*1.5,vy:2.5+Math.random()*3.5,r:7+Math.random()*7,c:(pal||PAL)[(Math.random()*(pal||PAL).length)|0],rot:Math.random()*6.28,vr:(Math.random()-.5)*.3,strip:true,life:0,max:300});ensureFx();}
+function emojiRainFall(list,n){if(reduce)return;for(let i=0;i<n;i++){const e=el("div","emoji");e.textContent=list[i%list.length];e.style.left=(Math.random()*100)+"vw";e.style.top="-6vh";document.body.appendChild(e);e.animate([{opacity:0,transform:"translateY(0) scale(.6)"},{opacity:1,transform:"translateY(30vh) scale(1.1)",offset:.2},{opacity:0,transform:`translateY(112vh) rotate(${(Math.random()-.5)*120}deg)`}],{duration:1800+Math.random()*800,easing:"linear"}).onfinish=()=>e.remove();}}
+function zoomWord(){if(reduce)return;$("#celWord").animate([{transform:"rotate(-4deg) scale(.4)"},{transform:"rotate(2deg) scale(1.12)",offset:.5},{transform:"rotate(-4deg) scale(1)"}],{duration:720,easing:"cubic-bezier(.2,1.6,.4,1)"});}
+function spinWord(){if(reduce)return;$("#celWord").animate([{transform:"rotate(-380deg) scale(.2)",opacity:0},{transform:"rotate(0) scale(1)",opacity:1}],{duration:820,easing:"cubic-bezier(.2,1.2,.3,1)"});}
+function pizzazz(kind,pal){switch(kind){
+  case"double":setTimeout(()=>burst(120,innerWidth/2,innerHeight*.42,14,150,pal),520);break;
+  case"zoom":zoomWord();break;
+  case"cannons":cannons(pal);break;
+  case"streamers":streamers(pal);break;
+  case"spin":spinWord();break;
+  case"hearts":emojiRainFall(["💖","💜","👑","✨"],12);break;
+  case"cannon1":burst(240,innerWidth/2,innerHeight*.42,19,175,pal);break;}}
+
+function tierProgress(cellEl){const[cx,cy]=rectCenter(cellEl);const pal=CPAL[pick(Object.keys(CPAL))];burst(24,cx,cy,7,90,pal);floatText("+1",pHex(me),cx,cy);if(Math.random()<.4)emojiBurst(["✨","👑"],3);tone([660,880],.16);}
+function tierComplete(cellEl){const[cx,cy]=rectCenter(cellEl);const w=COMPLETE_WORDS[deckNext("gb_cdeck_"+me,COMPLETE_WORDS.length)];burst(92,cx,cy,12,120,CPAL[pick(["orchid","hot","gold"])]);flash("rgba(255,255,255,.55)");shake();emojiBurst(["✅","🎉","⭐","👑"],9);tone([523,659,784],.4);floatText(w,"#fff",cx,cy);}
+function tierBingo(){const v=CEL_VARIANTS[deckNext("gb_bdeck_"+me,CEL_VARIANTS.length)];const pal=CPAL[v.pal];
+  flash(withA(v.g,.5));shake();burst(160,innerWidth/2,innerHeight*.42,15,150,pal);setTimeout(()=>rainP(120,pal),300);
+  emojiBurst(v.e,15);bigWord(v.w,`${me} — `+v.s.replace("{n}",me),withA(v.g,.62),4200);
+  pizzazz(v.x,pal);tone([523,659,784,1047],.5);setTimeout(()=>tone([784,1047,1319],.5,"square"),260);}
+function tierBlackout(){flash("rgba(255,215,90,.6)");shake();burst(240,innerWidth/2,innerHeight*.42,18,180,CPAL.rainbow);setTimeout(()=>{rainP(200,CPAL.rainbow);shake();},350);setTimeout(()=>burst(160,innerWidth/2,innerHeight*.4,16,160,CPAL.gold),820);cannons(CPAL.gold);emojiRainFall(["👑","🏆","✨","💜"],14);emojiBurst(["🏆","👑","🎉","🌟","🔥","💥","🥳","✨","💜"],26);bigWord("BLACKOUT!",`${me} — the whole board, your majesty 👑🏆`,"rgba(255,200,70,.62)",6600);tone([523,659,784,1047,1319],.5);setTimeout(()=>tone([659,784,1047,1319,1568],.6,"square"),300);}
 
 /* ============================== TOAST / UTIL ============================== */
 function toast(msg,who){const t=el("div","toast");t.textContent=msg;if(who)t.style.boxShadow=`0 10px 30px var(--shadow),0 0 0 2px ${pHex(who)}`;
